@@ -21,6 +21,7 @@ namespace TARge25Shop.ApplicationServices.Services
             _fileServices = fileServices;
         }
 
+        // lubab sisestada negatiivset Area numbrit, aga me ei taha seda 
         public async Task<RealEstate> Create(RealEstateDto dto)
         {
             RealEstate realEstate = new();
@@ -48,17 +49,20 @@ namespace TARge25Shop.ApplicationServices.Services
 
         public async Task<RealEstate> Update(RealEstateDto dto)
         {
-            RealEstate realEstate = new();
+            var realEstate = await _context.RealEstates.FindAsync(dto.Id);
 
-            realEstate.Id = dto.Id;
+            if (realEstate == null)
+            {
+                throw new KeyNotFoundException($"RealEstate with ID {dto.Id} not found.");
+            }
+
+
             realEstate.Area = dto.Area;
             realEstate.Location = dto.Location;
             realEstate.RoomNumber = dto.RoomNumber;
             realEstate.BuildingType = dto.BuildingType;
             realEstate.CreatedAt = dto.CreatedAt;
-            realEstate.ModifiedAt = DateTime.Now;
-
-            UploadFilesToDatabase(dto, realEstate);
+            realEstate.ModifiedAt = dto.ModifiedAt; 
 
             _context.RealEstates.Update(realEstate);
             await _context.SaveChangesAsync();
