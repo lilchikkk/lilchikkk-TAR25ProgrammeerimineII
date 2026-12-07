@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TARge25Shop.Core.Domain;
 using TARge25Shop.Core.Dto;
 using TARge25Shop.Core.ServiceInterface;
+using TARge25Shop.Data;
 
 namespace ShopTARpe25.RealEstateTest
 {
@@ -297,6 +299,71 @@ namespace ShopTARpe25.RealEstateTest
         [Fact]
         public  async Task ShouldReturnRealEstate_WhenCorrectDataDetailAsync()
         {
+            //arrange 
+            var dto = MockRealEstateData();
+
+            //act
+            var create = await Svc<IRealEstateServices>().Create(dto);
+            var detail = await Svc<IRealEstateServices>().DetailAsync((Guid)create.Id);
+
+            //aseert
+            Assert.NotNull(detail);
+            Assert.Equal(create.Id, detail.Id);
+            Assert.Equal(create.Area, detail.Area);
+            Assert.Equal(create.Location, detail.Location);
+            Assert.Equal(create.RoomNumber, detail.RoomNumber);
+            Assert.Equal(create.BuildingType, detail.BuildingType);
+        }
+
+        [Fact]
+        public async Task Should_AddValidRealEstate_WhenDataIsValid()
+        {
+            //tuleb testida  IsType
+            //arrange 
+            var validRealEstateDto = MockRealEstateData();
+
+            //act
+            var result = await Svc<IRealEstateServices>().Create(validRealEstateDto);
+
+            //assert
+            var createdRealEstate = Assert.IsType<RealEstate>(result);
+            Assert.NotNull(createdRealEstate);
+        }
+
+        [Fact]
+        public async Task Should_DeleteRealEstateImages_WhenDeleteRealEsate()
+        {
+            //arrange
+            //üks Mockdata
+            //ankeegiga on vaja ühendada pildid 
+            var dto = MockRealEstateData();
+            var createdRealEstate = await Svc<IRealEstateServices>().Create(dto);
+
+            var db = Svc<TARge25ShopContext>();
+            db.FileToDatabases.Add(new FileToDatabase
+            {
+                Id = Guid.NewGuid(),
+                RealEstateId = createdRealEstate.Id,
+                ImageTitle = "kitchen.jpg",
+                ImageData = new byte[] { 1, 2, 3, 4, }
+            });
+            db.FileToDatabases.Add(new FileToDatabase
+            {
+                Id = Guid.NewGuid(),
+                RealEstateId = createdRealEstate.Id,
+                ImageTitle = "kitchen.jpg",
+                ImageData = new byte[] { 5, 6, 7, 8, }
+            });
+            await db.SaveChangesAsync();
+
+            //act
+            await Svc<IRealEstateServices>().Delete((Guid)createdRealEstate.Id);
+
+            //assert
+            var leftovers = db.FileToDatabases
+                .Where(x => x.RealEstateId == createdRealEstate.Id)
+                .ToList();
+            Assert.Empty(leftovers);
 
         }
 
