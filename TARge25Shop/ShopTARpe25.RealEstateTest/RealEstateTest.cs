@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
 using TARge25Shop.Core.Domain;
 using TARge25Shop.Core.Dto;
 using TARge25Shop.Core.ServiceInterface;
@@ -365,6 +366,61 @@ namespace ShopTARpe25.RealEstateTest
                 .ToList();
             Assert.Empty(leftovers);
 
+        }
+
+        //kasutada Theory, kaks inlinedatat: Tartu, 2 ;  Tallin, 4
+        //Should_NotFindRealEstate_AfterDelete
+        [Theory]
+        [InlineData("Tallin", 4)]
+        [InlineData("Tartu", 2)]
+        public async Task Should_NotFindRealEstate_AfterDelete(
+            string location,
+            int roomNumber)
+        {
+            //arrange 
+            var created = await Svc<IRealEstateServices>().Create(
+                new RealEstateDto
+                {
+                    Area = 75.0,
+                    RoomNumber = roomNumber,
+                    Location = location,
+                    BuildingType = "House"
+                });
+
+            //act 
+            await Svc<IRealEstateServices>().Delete((Guid)created.Id);
+            var result = await Svc<IRealEstateServices>().DetailAsync((Guid)created.Id);
+
+            Assert.Null(result);
+        }
+
+
+        //kustutamisel tagamistatatkse kustutatud kinnisvara
+        [Theory]
+        [InlineData("Haapsalu", 2)]
+        [InlineData("Rakvere", 4)]
+        public async Task Should_ReturnDeletedRealEstate_WhenDeleteById(
+            string location,
+            int roomNumber)
+        {
+            //arrange
+            var created = await Svc<IRealEstateServices>().Create(
+                new RealEstateDto
+                {
+                    Area = 68.0,
+                    RoomNumber = roomNumber,
+                    Location = location,
+                    BuildingType = "House"
+                });
+
+            //act
+            var deleted = await Svc<IRealEstateServices>().Delete((Guid)created.Id);
+
+            //assert
+            Assert.NotNull(deleted);
+            Assert.Equal(created.Id, deleted.Id);
+            Assert.Equal(location, deleted.Location);
+            Assert.Equal(roomNumber, deleted.RoomNumber);
         }
 
         private RealEstateDto MockRealEstateNegativeAreaData()
