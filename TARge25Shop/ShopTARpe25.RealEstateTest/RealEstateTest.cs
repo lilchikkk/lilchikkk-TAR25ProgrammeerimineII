@@ -495,7 +495,6 @@ namespace ShopTARpe25.RealEstateTest
             Assert.Null(foundAfterDelete);
         }
 
-
         private RealEstateDto MockRealEstateNegativeAreaData()
         {
             return new RealEstateDto
