@@ -423,6 +423,79 @@ namespace ShopTARpe25.RealEstateTest
             Assert.Equal(roomNumber, deleted.RoomNumber);
         }
 
+        //Theory 
+        //see loob kinnisvara, leiab selle uuendab välja ja kontrollib
+        //muutunud väärtusi ja kustutab objekti
+        [Theory]
+        [InlineData("Tallin", "Pärnu", 2, 4, 65.5, 120.0)]
+        [InlineData("Tartu", "Viljandi", 3, 5, 80.0, 145.5)]
+        [InlineData("Rakvere", "Haapsalu", 1, 2, 45.0, 70.0)]
+        public async Task Should_CreateFindUpdateRealEstate(
+            string initialLocation,
+            string updatedLocation,
+            int initialRoomNumber,
+            int updatedRoomNumber,
+            double initialArea,
+            double updatedArea)
+        {
+            //arrange
+            var service = Svc<IRealEstateServices>();
+            var dto = new RealEstateDto
+            {
+                Area = initialArea,
+                RoomNumber = initialRoomNumber,
+                Location = initialLocation,
+                BuildingType = "House"
+            };
+
+            //act
+            var created = await service.Create(dto);
+            var found = await service.DetailAsync((Guid)created.Id);
+
+            Assert.NotNull(found);
+
+            var updateDto = new RealEstateDto
+            {
+                Id = found.Id,
+                Location = updatedLocation,
+                RoomNumber = updatedRoomNumber,
+                Area = updatedArea,
+                BuildingType = found.BuildingType
+            };
+
+            var updated = await service.Update(updateDto);
+
+
+            // assert uuendamine(8)
+            Assert.NotNull(updated);
+            Assert.Equal(found.Id, updated.Id);
+            Assert.Equal(updatedLocation, updated.Location);
+            Assert.Equal(updatedRoomNumber, updated.RoomNumber);
+            Assert.Equal(updatedArea, updated.Area);
+            Assert.NotEqual(initialLocation, updated.Location);
+            Assert.NotEqual(initialRoomNumber, updated.RoomNumber);
+            Assert.NotEqual(initialArea, updated.Area);  
+
+            //act - uuesti db lugemine
+            var foundAfterUpdate = await service.DetailAsync((Guid)created.Id);
+
+            //assert uuesti db lugemine et vaadata andmete uuendamist (4)
+            Assert.NotNull(foundAfterUpdate);
+            Assert.Equal(updatedLocation, foundAfterUpdate.Location);
+            Assert.Equal(updatedRoomNumber, foundAfterUpdate.RoomNumber);
+            Assert.Equal(updatedArea, foundAfterUpdate.Area);
+
+            //act - kustutamine
+            var deleted = await service.Delete((Guid)created.Id);
+            var foundAfterDelete = await service.DetailAsync((Guid)created.Id);
+
+            //assert kustutamine db-st (3)
+            Assert.NotNull(deleted);
+            Assert.Equal(created.Id, deleted.Id);
+            Assert.Null(foundAfterDelete);
+        }
+
+
         private RealEstateDto MockRealEstateNegativeAreaData()
         {
             return new RealEstateDto
