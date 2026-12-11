@@ -73,5 +73,15 @@ namespace TARge25Shop.ApplicationServices.Services
                 .Where(x => x.ReaderId == readerId)
                 .ToListAsync();
         }
+
+        // Leian aktiivsed laenutused.
+        public async Task<List<Loan>> GetActiveLoans()
+        {
+            return await _context.Loans
+                .Include(x => x.Book)
+                .Where(x => x.ReturnDate == null)
+                .ToListAsync();
+        }
+
     }
 }

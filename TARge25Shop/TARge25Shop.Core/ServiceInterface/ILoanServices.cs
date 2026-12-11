@@ -1,4 +1,5 @@
-﻿using TARge25Shop.Core.Domain;
+﻿
+using TARge25Shop.Core.Domain;
 
 namespace TARge25Shop.Core.ServiceInterface
 {
@@ -7,5 +8,6 @@ namespace TARge25Shop.Core.ServiceInterface
         Task<Loan> Borrow(Guid bookId, Guid readerId);
         Task<Loan> Return(Guid bookId);
         Task<List<Loan>> GetByReader(Guid readerId);
+        Task<List<Loan>> GetActiveLoans();
     }
 }
